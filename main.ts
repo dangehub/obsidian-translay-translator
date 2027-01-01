@@ -4,11 +4,13 @@ import {
 	Notice,
 	Plugin,
 	PluginSettingTab,
+	requestUrl,
 	Setting,
 	Modal,
 	getLanguage,
 } from "obsidian";
 import { TranslationSession } from "./src/translator";
+import { testApiConnection } from "./src/api-test";
 import { FloatingFab } from "./src/fab";
 import { DictionaryStore } from "./src/dictionary";
 import { fetchCloudDict, fetchRegistry, type CloudDictMeta } from "./src/cloud";
@@ -1376,6 +1378,39 @@ class KissSettingTab extends PluginSettingTab {
 						this.plugin.settings.model = value.trim();
 						void this.plugin.saveSettings();
 					})
+			);
+
+		new Setting(apiSection)
+			.setName(tr("api.test"))
+			.setDesc(tr("api.test.desc"))
+			.addButton((btn) =>
+				btn.setButtonText(tr("api.test.button")).onClick(async () => {
+					btn.setDisabled(true);
+					btn.setButtonText(tr("api.test.testing"));
+					try {
+						const result = await testApiConnection(
+							{
+								apiUrl: this.plugin.settings.apiUrl,
+								apiKey: this.plugin.settings.apiKey,
+								model: this.plugin.settings.model,
+							},
+							requestUrl
+						);
+						if (result.ok) {
+							new Notice(
+								tr("api.test.success").replace("{ms}", String(result.latencyMs))
+							);
+						} else {
+							new Notice(
+								tr("api.test.fail").replace("{error}", result.error),
+								6000
+							);
+						}
+					} finally {
+						btn.setDisabled(false);
+						btn.setButtonText(tr("api.test.button"));
+					}
+				})
 			);
 
 		new Setting(apiSection)
